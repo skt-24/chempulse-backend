@@ -3,6 +3,8 @@ const express = require('express');
 const adminController = require('../controllers/adminController');
 const { protect, authorize } = require('../middleware/auth');
 const { validateAdminPayload } = require('../validators/adminValidator');
+const adminLibraryRoutes = require('./adminLibraryRoutes');
+const ApiError = require('../utils/apiError');
 
 const router = express.Router();
 
@@ -11,7 +13,26 @@ const router = express.Router();
 // ======================================================
 
 router.use(protect);
+
+router.post(
+  '/articles',
+  authorize('admin', 'editor'),
+  validateAdminPayload('article'),
+  (req, res, next) => {
+    if (!req.user.roles.includes('admin') &&
+        (req.body.status !== 'draft' || req.body.featured || req.body.ingestionStatus !== 'none')) {
+      return next(new ApiError(403, 'Editors can only create unpublished drafts', 'FORBIDDEN'));
+    }
+    return adminController.createArticle(req, res, next);
+  }
+);
+
 router.use(authorize('admin'));
+router.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+router.use(adminLibraryRoutes);
 
 // ======================================================
 // DASHBOARD
@@ -26,14 +47,10 @@ router.get(
 // ARTICLES
 // ======================================================
 
-router.post(
-  '/articles',
+router.route('/articles/:id').put(
   validateAdminPayload('article'),
-  adminController.createArticle
-);
-
-router.put(
-  '/articles/:id',
+  adminController.updateArticle
+).patch(
   validateAdminPayload('article'),
   adminController.updateArticle
 );
@@ -117,7 +134,6 @@ router.post(
   adminController.upsertCategoryHub
 );
 
-module.exports = router;
 // ======================================================
 // VINTAGE ARCHIVE
 // ======================================================
@@ -138,3 +154,5 @@ router.delete(
   '/vintage/:id',
   adminController.deleteVintage
 );
+
+module.exports = router;

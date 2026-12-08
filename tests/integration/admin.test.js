@@ -37,6 +37,15 @@ afterEach(async () => {
 });
 
 describe('Content Administration REST API (/api/admin)', () => {
+  it('serves the admin page and its assets without exposing project files', async () => {
+    const page = await request(app).get('/admin').expect(200);
+    expect(page.text).toContain('ChemsIQ Admin');
+    await request(app).get('/admin/main.js').expect(200);
+    await request(app).get('/admin/admin.css').expect(200);
+    await request(app).get('/admin/.env').expect(404);
+    await request(app).get('/api/admin/articles').expect(401);
+  });
+
   it('should block regular users (403 Forbidden) from accessing admin endpoints', async () => {
     const normalUser = await User.create({
       name: 'Ordinary User',
@@ -102,10 +111,21 @@ describe('Content Administration REST API (/api/admin)', () => {
       content: 'Content...',
       author: { name: 'Dr. Heat' },
       category: category._id,
-      status: 'draft'
+      status: 'draft',
+      featured: true,
+      attributionText: 'Editorial source credit'
     });
 
     const token = require('../../src/utils/tokens').generateAccessToken(admin._id, admin.roles);
+    const bearer = 'Bearer ' + token;
+
+    await request(app).get('/api/articles/thermodynamics-laws').expect(404);
+    const drafts = await request(app).get('/api/admin/articles?status=draft&q=Thermodynamics')
+      .set('Authorization', bearer).expect(200);
+    expect(drafts.body.data.items[0]._id).toBe(article.id);
+    const detail = await request(app).get('/api/admin/articles/' + article.id)
+      .set('Authorization', bearer).expect(200);
+    expect(detail.body.data.item.content).toBe('Content...');
 
     const res = await request(app)
       .patch(`/api/admin/articles/${article._id}`)
@@ -117,6 +137,13 @@ describe('Content Administration REST API (/api/admin)', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.article.status).toBe('published');
     expect(res.body.data.article.publishedAt).toBeDefined();
+    expect(res.body.data.article.featured).toBe(true);
+    expect(res.body.data.article.attributionText).toBe('Editorial source credit');
+    await request(app).get('/api/articles/thermodynamics-laws').expect(200);
+
+    await request(app).patch('/api/admin/articles/' + article.id)
+      .set('Authorization', bearer).send({ status: 'draft' }).expect(200);
+    await request(app).get('/api/articles/thermodynamics-laws').expect(404);
   });
 
   it('should restrict hard article deletion to admins only (deny editors)', async () => {

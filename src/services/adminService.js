@@ -24,7 +24,11 @@ const getDashboardStats = async () => {
     quizzes,
     users,
     media,
-    vintage
+    vintage,
+    published,
+    drafts,
+    archived,
+    pendingReview
   ] = await Promise.all([
     Article.countDocuments(),
     Category.countDocuments(),
@@ -33,7 +37,11 @@ const getDashboardStats = async () => {
     Quiz.countDocuments(),
     User.countDocuments(),
     Media.countDocuments(),
-    Vintage.countDocuments()
+    Vintage.countDocuments(),
+    Article.countDocuments({ status: 'published' }),
+    Article.countDocuments({ status: 'draft' }),
+    Article.countDocuments({ status: 'archived' }),
+    Article.countDocuments({ ingestionStatus: 'pending_review' })
   ]);
 
   return {
@@ -44,7 +52,11 @@ const getDashboardStats = async () => {
     quizzes,
     users,
     media,
-    vintage
+    vintage,
+    published,
+    drafts,
+    archived,
+    pendingReview
   };
 };
 
@@ -98,8 +110,10 @@ const updateArticle = async (
 
   if (data.slug) {
     data.slug = slugify(data.slug);
-  } else if (data.title) {
-    data.slug = slugify(data.title);
+  }
+
+  if (data.status === 'published' && article.ingestionStatus === 'pending_review') {
+    throw new ApiError(409, 'Approve this article from the review queue to publish it', 'REVIEW_REQUIRED');
   }
 
   if (
@@ -211,18 +225,6 @@ const createMolecule = async (data) => {
     ? slugify(data.slug)
     : slugify(data.name);
 
-  // Molecule of the Day:
-  // If a new featured molecule is created,
-  // remove the previous featured molecule.
-  if (data.featuredDate) {
-    await Molecule.deleteMany({
-      featuredDate: {
-        $exists: true,
-        $ne: null
-      }
-    });
-  }
-
   return Molecule.create({
     ...data,
     slug
@@ -322,8 +324,6 @@ const updateVintage = async (
 ) => {
   if (data.slug) {
     data.slug = slugify(data.slug);
-  } else if (data.title) {
-    data.slug = slugify(data.title);
   }
 
   const vintage =

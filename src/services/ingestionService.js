@@ -115,25 +115,21 @@ const getReviewQueue = async (queryParams) => {
 };
 
 const reviewIngestedArticle = async (articleId, action, adminUserId) => {
-  const article = await Article.findById(articleId);
-  if (!article || article.ingestionStatus !== 'pending_review') {
-    throw new ApiError(404, 'Article pending review not found', 'ARTICLE_NOT_FOUND');
-  }
-
-  if (action === 'approve') {
-    article.status = 'published';
-    article.ingestionStatus = 'approved';
-    article.publishedAt = new Date();
-    article.updatedBy = adminUserId;
-  } else if (action === 'reject') {
-    article.status = 'archived';
-    article.ingestionStatus = 'rejected';
-    article.updatedBy = adminUserId;
-  } else {
+  if (action !== 'approve' && action !== 'reject') {
     throw new ApiError(400, 'Invalid review action. Must be approve or reject', 'INVALID_INPUT');
   }
 
-  await article.save();
+  const update = action === 'approve'
+    ? { status: 'published', ingestionStatus: 'approved', publishedAt: new Date() }
+    : { status: 'archived', ingestionStatus: 'rejected' };
+  const article = await Article.findOneAndUpdate(
+    { _id: articleId, ingestionStatus: 'pending_review' },
+    { ...update, updatedBy: adminUserId },
+    { new: true, runValidators: true }
+  );
+  if (!article) {
+    throw new ApiError(404, 'Article pending review not found', 'ARTICLE_NOT_FOUND');
+  }
   return article;
 };
 

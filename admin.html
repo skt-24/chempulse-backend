@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChemsIQ Admin</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/main.js" defer></script>
+</head>
+<body>
+  <main id="login-view" class="login-screen">
+    <div class="login-card">
+      <span class="brand-mark" aria-hidden="true">CQ</span>
+      <h1>ChemsIQ Admin</h1>
+      <p>Sign in to manage content and publishing.</p>
+      <form id="login-form">
+        <label>Email<input id="login-email" type="email" autocomplete="username" required></label>
+        <label>Password<input id="login-password" type="password" autocomplete="current-password" required></label>
+        <p id="login-error" class="form-error hidden" role="alert"></p>
+        <button type="submit" class="btn btn-primary">Sign in</button>
+      </form>
+    </div>
+  </main>
+
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="#dashboard">
+        <span class="brand-mark" aria-hidden="true">CQ</span>
+        <span class="brand-name">ChemsIQ <span class="brand-sub">Administration</span></span>
+      </a>
+      <nav class="sidebar-nav" aria-label="Admin sections">
+        <a data-route="dashboard" href="#dashboard">Overview</a>
+        <a data-route="articles" href="#articles">Articles</a>
+        <a data-route="categories" href="#categories">Categories</a>
+        <a data-route="topics" href="#topics">Topics</a>
+        <a data-route="hubs" href="#hubs">Category hubs</a>
+        <a data-route="molecules" href="#molecules">Molecules</a>
+        <a data-route="quizzes" href="#quizzes">Quizzes</a>
+        <a data-route="vintage" href="#vintage">Vintage archive</a>
+        <a data-route="media" href="#media">Media library</a>
+        <a data-route="review" href="#review">Review queue</a>
+        <a data-route="users" href="#users">Accounts</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip"><span id="user-name"></span><span id="user-role" class="role-pill">Admin</span></div>
+        <button type="button" class="btn btn-ghost" id="logout-btn">Sign out</button>
+      </div>
+    </aside>
+    <main id="content" class="content"></main>
+  </div>
+
+  <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
+    <div class="drawer-header">
+      <h2 id="drawer-title"></h2>
+      <button type="button" class="btn btn-secondary" id="drawer-close">Close</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </dialog>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>

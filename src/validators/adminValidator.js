@@ -280,6 +280,8 @@ const schemas = {
     questions: Joi.array()
       .items(
         Joi.object({
+          _id: Joi.string().hex().length(24),
+
           questionText: Joi.string()
             .required(),
 
@@ -294,6 +296,7 @@ const schemas = {
           correctOptionIndex: Joi.number()
             .integer()
             .min(0)
+            .less(Joi.ref('options.length'))
             .required(),
 
           explanation: Joi.string()
@@ -442,7 +445,8 @@ const validateAdminPayload = (schemaName) => {
       req.body,
       {
         abortEarly: false,
-        stripUnknown: true
+        stripUnknown: true,
+        noDefaults: isUpdate
       }
     );
 

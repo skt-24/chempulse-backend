@@ -32,7 +32,10 @@ app.set('trust proxy', env.TRUST_PROXY);
 
 // Security Headers & CORS
 app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" }
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: {
+    directives: { imgSrc: ["'self'", 'https:', 'data:'] }
+  }
 }));
 
 app.use(cors({
@@ -58,6 +61,11 @@ app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 if (env.NODE_ENV !== 'production') {
   app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
 }
+
+// Serve only the panel's entry point and its two assets from the project root.
+app.get('/admin', (req, res) => res.sendFile(path.resolve(__dirname, '../admin.html')));
+app.get('/admin/admin.css', (req, res) => res.sendFile(path.resolve(__dirname, '../admin.css')));
+app.get('/admin/main.js', (req, res) => res.sendFile(path.resolve(__dirname, '../main.js')));
 
 // API Routes
 app.use('/api/auth', authRoutes);

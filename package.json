@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "admin:grant": "node scripts/grant-admin.js",
     "seed": "node scripts/seed.js",
     "test": "jest --runInBand --detectOpenHandles --passWithNoTests",
     "test:coverage": "jest --runInBand --coverage --passWithNoTests",
